@@ -19,10 +19,11 @@ window.makeSchedule = function (games, channels, built) {
 
   var all = channels.map(function (name, i) {
     return { name: name, games: games.filter(function (g) { return g.on.indexOf(name) >= 0; }),
-             next: first + (i * 7 % channels.length) * 30 * MIN, rnd: random(built + name), left: [], now: null, list: [] };
+             next: first + (i * 7 % channels.length) * 30 * MIN, rnd: random(built + name), left: [], recent: [], now: null, list: [] };
   });
   var byName = {};
   all.forEach(function (c) { byName[c.name] = c; });
+  var mine = null;   // this device's own channel. It never changes what the shared channels show.
 
   // Nothing repeats on a channel until all of its games have aired. An era is drawn first, then a game from it.
   function refill(c) {
@@ -42,7 +43,8 @@ window.makeSchedule = function (games, channels, built) {
       k = c.left[e].length - 1 - tries % c.left[e].length;
       g = c.left[e][k];
       var end = c.next + g.min * MIN, clash = false, close = false;
-      for (var i = 0; i < all.length; i++) {
+      if (c.recent.indexOf(g) >= 0) clash = true;   // it aired here not long ago
+      for (var i = 0; i < all.length && c !== mine; i++) {
         var o = all[i].now;
         if (!o || all[i] === c || o.end <= c.next) continue;
         if (o.g === g) clash = true;                          // already on another channel
@@ -58,6 +60,13 @@ window.makeSchedule = function (games, channels, built) {
     if (!c.left[best[0]].length) c.left.splice(best[0], 1);
     return g;
   }
+  function air(c, old) {
+    var g = pick(c), show = { g: g, ch: c.name, start: c.next, end: c.next + g.min * MIN };
+    c.now = show; c.next = show.end;
+    c.recent.push(g);   // half of a short channel's games come on before one of them returns
+    if (c.recent.length > Math.min(20, Math.floor(c.games.length / 2))) c.recent.shift();
+    if (show.end > old) c.list.push(show);
+  }
   // Works in time order across the channels, dropping what ended long ago.
   function until(time) {
     var old = Date.now() - 6 * 60 * MIN;
@@ -65,21 +74,25 @@ window.makeSchedule = function (games, channels, built) {
       var c = all[0];
       for (var i = 1; i < all.length; i++) if (all[i].next < c.next) c = all[i];
       if (c.next >= time) break;
-      var g = pick(c), show = { g: g, ch: c.name, start: c.next, end: c.next + g.min * MIN };
-      c.now = show; c.next = show.end;
-      if (show.end > old) c.list.push(show);
+      air(c, old);
     }
-    all.forEach(function (c) { while (c.list.length && c.list[0].end < old) c.list.shift(); });
+    if (mine) while (mine.next < time) air(mine, old);
+    all.concat(mine || []).forEach(function (c) { while (c.list.length && c.list[0].end < old) c.list.shift(); });
   }
   return {
     until: until,
+    setMine: function (name, list) {   // an empty list turns the channel off
+      delete byName[name];
+      mine = list.length ? { name: name, games: list, next: first + 15 * MIN, rnd: random(built + list[0].id + list.length), left: [], recent: [], now: null, list: [] } : null;
+      if (mine) byName[name] = mine;
+    },
     range: function (name, from, to) {
       until(to + 60 * MIN);
-      return byName[name].list.filter(function (s) { return s.end > from && s.start < to; });
+      return !byName[name] ? [] : byName[name].list.filter(function (s) { return s.end > from && s.start < to; });
     },
     at: function (name, time) {
       until(time + 6 * 60 * MIN);
-      return byName[name].list.filter(function (s) { return s.start <= time && s.end > time; })[0];
+      return byName[name] && byName[name].list.filter(function (s) { return s.start <= time && s.end > time; })[0];
     },
     after: function (show) {
       until(show.end + 6 * 60 * MIN);
@@ -90,7 +103,7 @@ window.makeSchedule = function (games, channels, built) {
     airing: function (g, from, to) {   // the next time this game is on any channel
       until(to);
       var hit = null;
-      all.forEach(function (c) { c.list.forEach(function (s) {
+      all.concat(mine || []).forEach(function (c) { c.list.forEach(function (s) {
         if (s.g === g && s.end > from && s.start < to && (!hit || s.start < hit.start)) hit = s; }); });
       return hit;
     }

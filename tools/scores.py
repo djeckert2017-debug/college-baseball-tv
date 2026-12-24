@@ -43,7 +43,10 @@ ALIAS = {"uga": "georgia", "unc": "north carolina", "southern cal": "usc", "long
          "southern arkansas": "southern ark", "st thomas": "st thomas mn", "aggy": "texas a and m",
          "unc charlotte": "charlotte", "pitt": "pittsburgh", "csuf": "cal st fullerton", "lsu tigers": "lsu",
          "south carolina upstate": "usc upstate", "nc st wolfpack": "nc st", "southern california": "usc", "csu fullerton": "cal st fullerton", "uncw": "unc wilmington",
-         "dbu": "dallas baptist", "hou christian": "houston christian", "hawai'i": "hawaii", "hawaii": "hawaii"}
+         "dbu": "dallas baptist", "hou christian": "houston christian", "illinois chicago": "uic",
+         "appalachian st": "app st", "sam houston st": "sam houston", "central connecticut st": "central connecticut",
+         "southwest missouri st": "missouri st", "st louis u": "st louis", "seattle univ": "seattle u", "stjohns": "st johns",
+         "hawai'i": "hawaii", "hawaii": "hawaii"}
 
 _add("SEC", 0, 9999, "Alabama,Auburn,Florida,Georgia,Kentucky,LSU,Ole Miss,Mississippi State,"
      "Tennessee,Vanderbilt")
@@ -136,6 +139,8 @@ def read_espn(page):
         for t in c["competitors"]:
             names = {norm(t["team"].get(k) or "") for k in ("location", "shortDisplayName", "abbreviation", "displayName")}
             teams.append({"name": t["team"].get("location", ""), "names": names - {""}, "runs": int(t.get("score") or 0)})
+        if not teams[0]["runs"] and not teams[1]["runs"]:
+            continue   # called off, not a real 0-0 final
         start = dt.datetime.fromisoformat(e["date"].replace("Z", "+00:00")) - dt.timedelta(hours=6)
         links = {tuple(l.get("rel", [])): l["href"] for l in e.get("links", [])}
         box = next((h for r, h in links.items() if "boxscore" in r), None) or next(
@@ -207,7 +212,8 @@ def wiki_events(year):
 
 # Titles that do not say which game they are. Each was settled from the video's own description.
 PINS = {"Fresno State vs. Georgia: 2008 CWS Finals": dt.date(2008, 6, 25),
-        "South Carolina vs. UCLA: 2010 CWS Finals": dt.date(2010, 6, 29)}
+        "South Carolina vs. UCLA: 2010 CWS Finals": dt.date(2010, 6, 29),
+        "2010 College World Series - Game 10 Oklahoma": dt.date(2010, 6, 24)}
 
 
 def load_events(years, today, days=()):
@@ -286,6 +292,11 @@ def stage(text):
     return None
 
 
+def tournament_time(day):
+    """By the last days of May only the NCAA tournament is still being played."""
+    return bool(day) and (day.month == 6 or (day.month, day.day) >= (5, 28))
+
+
 def has_team(team, side):
     return side in team["names"] or bool(team.get("full") and re.search(rf"\b{re.escape(side)}\b", team["full"]))
 
@@ -297,7 +308,7 @@ def pair(event, two):
 
 def by_team(events):
     """{year: {team name: [games]}}, so a title is only compared with games of its own teams."""
-    index = {}
+    index = {"days": events}
     for year, games in events.items():
         teams = index[year] = {}
         for e in games:
@@ -324,11 +335,20 @@ def candidates(video, index):
     m = re.search(r"\bgame (\d+)", title, re.I)
     n = int(m[1]) if m else 0
     if day:
-        c = [e for e in c if e["date"] == day]
+        same = [e for e in c if e["date"] == day]
+        if not same and tournament_time(day) and any(e["date"] == day for e in index["days"].get(year, [])):
+            # The scoreboard has that day but not this game: it ended after midnight, or rain pushed it to the next day.
+            same = [e for e in c if e["date"] == day + dt.timedelta(1)]
+        c = same
         return (c[n - 1:n] if len(c) > 1 and n else c), n
+    t = title.lower()
+    if year >= 2010 and not st:
+        # Only some regular-season days are loaded, so being the only game found there does not prove it is this one.
+        c = [e for e in c if (e["date"].month, e["date"].day) >= (5, 17) or (year >= 2022 and e["date"].month < 4)]
+        if n and len(c) == 1 and "champion" not in t:
+            return [], n   # "Game 2" of a series, and the rest of the series is not there
     if len(c) < 2:
         return c, n
-    t = title.lower()
     if year <= 2002 and re.search(r"finals?\b|championship", t):
         return [e for e in c if e["note"].endswith("Final")], n
     # The 2022 small-college videos number every game of the bracket, so their numbers only give the order.
@@ -384,6 +404,14 @@ def d1_channels(video, event):
     if len(power) == 2:
         out.add("Power 5" if all(power) else "Mid Majors")
     st = stage(title) or (stage(event["note"]) if event else None)
+    day = title_date(title)
+    if not st and day and day.year >= 1999 and (day.month, day.day) >= (6, 15):
+        st = "cws"   # from mid-June on, Omaha is the only place left playing
+    elif not st and day and day.year >= 2000 and tournament_time(day):
+        # Regionals start on the first Friday from May 29 on, and super regionals a week later.
+        friday = dt.date(day.year, 5, 29)
+        friday += dt.timedelta((4 - friday.weekday()) % 7)
+        st = {0: "regional", 1: "super"}.get((day - friday).days // 7)
     if st:
         out.add({"super": "Super Regionals", "regional": "Regionals", "cws": "World Series"}[st])
     if event:
@@ -394,6 +422,6 @@ def d1_channels(video, event):
             out.add("Shootouts")
         if a + b <= 3:
             out.add("Pitchers' Duels")
-    if "NO-HITTER" in title.upper():
+    if re.search("no-hitter|perfect game", title, re.I):
         out.add("Instant Classics")
     return out

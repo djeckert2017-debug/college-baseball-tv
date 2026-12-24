@@ -1,9 +1,11 @@
 # College Baseball 24/7
 
-A private, personal channel app with a TV guide. 37 channels play full baseball games around the clock, on a
+A private, personal channel app with a TV guide. 40 channels play full baseball games around the clock, on a
 Fire TV Stick or on a Windows PC. Games stream from YouTube's own player and Archive.org. Nothing is downloaded or copied.
 
 - **TV guide:** every channel has a schedule. Games roll straight into each other, and the TV and the PC show the same guide.
+- **Your Team:** pick a school and channel 3 plays only its games. Each device keeps its own pick. To change it, open the channel's list and choose Change team.
+- **The Greatest Games Ever Played** and **Cinderella Stories:** picked by hand in `tools/special.py`. Add a line there to add a game.
 - **All games on a channel:** sort by date, team, decade or most big leaguers.
 - **Game info:** players on those teams who reached the majors or the minors, the hidden final score, and a box score link (PC).
 - **Search:** any team or pro player.

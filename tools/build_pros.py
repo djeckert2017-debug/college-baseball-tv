@@ -110,6 +110,21 @@ def tidy(name):
     return out.replace("A and M", "A&M").replace("A and T", "A&T").replace("Miamiohio", "Miami (Ohio)")
 
 
+# One name for each school, so all of its games are together in search and on Your Team.
+ONE_NAME = {"Miami (FL)": "Miami", "Southern California": "USC", "Cal St Fullerton": "Cal State Fullerton", "Fullerton": "Cal State Fullerton",
+            "Cal St Bakersfield": "Cal State Bakersfield", "Miami (OH)": "Miami (Ohio)", "St Louis": "Saint Louis",
+            "UCONN": "UConn", "Hawai'i": "Hawaii", "William & Mary": "William and Mary", "USC Upstate": "South Carolina Upstate",
+            "St Johns": "St. John's", "Central Mo": "Central Mo.", "NC A&T": "North Carolina A&T", "NC St Acc": "NC State",
+            "Arkansas Razorbacks": "Arkansas", "Georgia Bulldogs": "Georgia", "Virginia Tech Hokies": "Virginia Tech",
+            "Oklahoma St Cowboys": "Oklahoma State", "Wichita St Shockers": "Wichita State", "Valley City": "Valley City State",
+            "Whittier College": "Whittier", "Whittier College G1": "Whittier", "University of Redlands": "Redlands", "Oxy G2": "Occidental",
+            "Chapman G1": "Chapman", "Doane University": "Doane", "Butler Bluesox": "Butler BlueSox"}
+
+
+def one_name(name):
+    return "Brookdale" if "Brookdale" in name or name == "Jersey Blues" else ONE_NAME.get(name, name)
+
+
 def teams(game):
     if game.get("final"):
         final = re.sub(r"\s*\(\d+ innings\)", "", game["final"])
@@ -164,7 +179,7 @@ def build(games):
                     ids.append(number.setdefault(id(row), len(people)))
                     if ids[-1] == len(people):
                         people.append(row)
-            info.append([name, (scores.conference(name, year or 2020) or "") if g["g"] == "ncaa" else "", ids])
+            info.append([one_name(name), (scores.conference(name, year or 2020) or "") if g["g"] == "ncaa" else "", ids])
         out[g["id"]] = info
     return people, out
 

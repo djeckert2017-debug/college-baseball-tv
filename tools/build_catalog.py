@@ -17,6 +17,7 @@ from pathlib import Path
 
 import build_pros
 import scores
+import special
 
 OUT = Path(__file__).resolve().parent.parent / "app" / "assets" / "games.js"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36"
@@ -36,7 +37,9 @@ CHANNELS = {
 # People who post old broadcasts of many sports. A video counts only if its teams and date fit a college game.
 FANS = ["collegesportsarchive", "ThisIsWhereYouFindBaseball", "vwm8534", "GeauxFightinVids_", "utexgrad", "5150Sooners",
         "volfreak", "tigertv2464", "ARSPORTS668", "sheba021baseball4", "cylonwolf", "ProfHenryT", "sports4107",
-        "becamediasfsu"]
+        "becamediasfsu", "GamecockRepeats-dl2mm", "game_tapes", "robbyb9638", "clintcapone4556", "Rontype", "NationalSportsArchive",
+        "Tyrannis07", "lancesmall8240", "randybobb8021", "planetgator23", "J-G1955", "USAFGamecocks21", "JamesL1940", "wolfvols",
+        "madmanmac4", "brahdukes", "KansasSportsHistory"]
 SAYS_BASEBALL = re.compile(r"\bbas(?!ket)\w*ball|college world series|\bcws\b|regional|omaha|\bvs\.? .*\bgame [123]$", re.I)
 ALL_BASEBALL = {"ThisIsWhereYouFindBaseball", "sheba021baseball4"}
 PLAYLISTS = ["PL9ONwqcmdIHBkULHn7Bsud4Wz3CEp_HIi", "PLNbBj4TorBWdJR4SdBG-PQemmfWSWhP5X"]
@@ -49,10 +52,38 @@ SEARCHES = [f"college baseball full game {y}" for y in range(2010, 2027) if y !=
     f"{y} {w}" for y in range(1980, 2015) for w in ("College World Series full game", "NCAA baseball regional full game")] + [
     f"{y} {w}" for y in range(2009, 2015) for w in ("SEC baseball full game", "ACC baseball full game", "Big 12 baseball full game",
                                                   "super regional baseball full game", "college baseball full broadcast")]
+# Titles that leave out something the matching needs. The rest was settled from the videos themselves.
+BETTER_TITLES = {
+    "gJNaTjO5hE8": "2018 NCAA Baseball Gainesville Super Regional Game 3 Auburn vs Florida",
+    "gYLfNroIlJg": "2018 NCAA Baseball Austin Super Regional Tennessee Tech vs Texas",
+    "HUyc5P5ADa0": "2024 Florida vs. Clemson Baseball Super Regional Game 2",
+    "VbCzyX3ojW0": "Belmont vs #24 Alabama NCAA Baseball (4-12-2022)",
+    "lzUOTFz_hAc": "North Carolina vs #3 Virginia Tech NCAA Baseball (5-27-2022)",
+    "QcSIm37kCEk": "1994 College World Series Oklahoma vs Arizona State (6-9-1994)",
+    "ZUP490LhCMM": "Kansas vs Oklahoma State (5-8-2021, Justin Campbell no-hitter)",
+    "IJNJOX6j2Ig": "2011 NCAA Tallahassee Super Regional Game 3 Texas A&M vs Florida State (6-13-2011)",
+    "0ayu7ZhKV2g": "Texas A&M vs Texas (5-20-2011)",
+    "cUDshrYeydA": "East Tennessee State vs Louisville (5-30-2025)",
+    "ZGtrgtWuTYg": "Cal State Bakersfield vs UC Santa Barbara (5-16-2025)",
+    "CeIoKgWrQ2I": "UT Rio Grande Valley vs TCU (3-1-2016)",
+}
+# Half a game, one that is already inside a longer video from the same uploader, and one with the wrong day in its title.
+LEAVE_OUT = {"3nYcDgHExJQ", "RsZiM1NxE7c", "0t7216_TxGc"}
+# Videos the filters would turn away, and where they belong: the High School All-American Game, and the 1984 Olympic
+# team, which was made up of college players.
+HAND_PICKED = {"sbdV_vL4HmA": "hs", "0kyq5tY_nlw": "summer"}
+# This uploader has thousands of pro games too, and titles them all "Team vs Team (month-day-year)".
+EVERY_LEVEL = "ThisIsWhereYouFindBaseball"
+# Cities with both a minor league club and a college. Two of them against each other is a minor league game.
+MINORS = {scores.norm(c) for c in (
+    "Akron,Arkansas,Augusta,Binghamton,Binghampton,Bowling Green,Buffalo,Charleston,Charlotte,Columbus,Durham,Fresno,Greensboro,"
+    "Hartford,Indianapolis,Iowa,Jacksonville,Las Vegas,Lexington,Louisville,Lynchburg,Memphis,Midland,Nashville,New Hampshire,"
+    "New Orleans,Norfolk,Oklahoma City,Omaha,Portland,Richmond,Rochester,Sacramento,Salem,Springfield,Syracuse,Toledo,Tulsa,"
+    "West Virginia,Wichita,Winston-Salem").split(",")}
 # These channels also stream local school games, so the title has to name the right team.
 MUST_SAY = {"xsportsnetwork": r"naia|ut southern", "SNSNSports": r"unicorns|futures", "NashuaETV": r"silver knights|fcbl"}
 NOT_WANTED = re.compile(
-    r"\dth inning ?-|\bbig 12 today\b|\bsunset league\b|\bpodcast\b|"
+    r"\dth inning ?-|\bsecn takeover\b|(?:game \d|college world series) replay$|\bbig 12 today\b|\bsunset league\b|\bpodcast\b|"
     r"softball|women|high school|\bhs\b|little league|babe ruth|legion|preview|interview|"
     r"\b1[0-9]u\b|highlights?|press conference|football|basketball|final four|march madness|hockey|volleyball|soccer|lacrosse|gymnastics|wrestling|golf|"
     r"audio only|360 cam|middle school|\bjv\b|juniors|part (2|two)\b|every .*pitch|hours of|wcws|bowl\b|radio|reaction|watch party|simulat|mlb the show|\baaa\b|triple a|show\b|podcast|selection|recap|ceremony|all-star|inspiration academy",
@@ -152,9 +183,15 @@ def list_of(job):
         return []
     found = []
     for vid, (title, length, by) in videos.items():
-        if not (90 if group in ("list", "fan") else MIN_MINUTES) <= length <= MAX_MINUTES or NOT_WANTED.search(title):
+        title = BETTER_TITLES.get(vid, title)
+        if vid in HAND_PICKED:
+            found.append({"t": "yt", "id": vid, "title": title, "min": length, "g": HAND_PICKED[vid], "ch": name})
+            continue
+        if not (90 if group in ("list", "fan") and name != EVERY_LEVEL else MIN_MINUTES) <= length <= MAX_MINUTES or NOT_WANTED.search(title):
             continue
         g = group
+        if name == "GamecockRepeats-dl2mm":   # a South Carolina fan, who just says Carolina
+            title = re.sub(r"(?<!North )(?<!South )(?<!Coastal )(?<!East )\bCarolina\b", "South Carolina", title)
         if group == "list":
             name, g = by or "", CHANNELS.get(by, "fan")
         if g in ("ncaa", "flo", "naia", "d2", "d3") and not re.search(r"baseball|world series|\bcws\b", title, re.I):
@@ -300,7 +337,7 @@ def archive_game(item):
 
 NAMES = {"d2": "Division II", "d3": "Division III", "naia": "NAIA", "juco": "Junior College",
          "cape": "Cape Cod League", "summer": "Summer Ball", "hs": "High School"}
-ORDER = ["Totally Random", "Instant Classics", "World Series", "Super Regionals", "Regionals", "Conference Tournaments",
+ORDER = ["Totally Random", special.GREATEST_NAME, "Instant Classics", special.CINDERELLA_NAME, "World Series", "Super Regionals", "Regionals", "Conference Tournaments",
          "Rivalry Games", "Extra Innings", "Shootouts", "Pitchers' Duels", "Future Big Leaguers", "Future All-Stars",
          "Midweek Games", "Quick Games", "The 1980s", "The 1990s", "The 2000s", "The 2010s", "The 2020s",
          "Gorilla Ball", "BESR Era", "Dead Bat Era", "Live Ball Era", "Power 5", "Mid Majors",
@@ -336,8 +373,12 @@ MLB_CITIES = {"san diego", "cincinnati", "houston", "pittsburgh", "arizona", "mi
 
 
 def sort_into_channels(games):
+    games = [g for g in games if g["id"] not in LEAVE_OUT]
+    for g in games:
+        g["title"] = BETTER_TITLES.get(g["id"], g["title"])
     ids = {g["id"] for g in games if g["g"] != "hs"}
-    school = [g for g in games if g["g"] == "hs" and g["id"] not in ids and high_school.wanted(g["title"], True)]
+    school = [g for g in games if g["g"] == "hs" and g["id"] not in ids and (
+        g["id"] in HAND_PICKED or high_school.wanted(g["title"], True))]
     games = [g for g in games if g["g"] != "hs"]
     today = dt.date.today()
     for g in games:
@@ -385,13 +426,15 @@ def sort_into_channels(games):
                                                     (a != b and day < dt.date(day.year, 3, 8))))
             else:
                 year, day = scores.title_year(title) or 0, scores.title_date(title)
+                everything = g["ch"] == EVERY_LEVEL
                 # Summer and fall dates, or two big-league cities, mean a professional game.
-                if (day and not 1 < day.month < 7) or (g["ch"] in ALL_BASEBALL and two and set(two) <= MLB_CITIES):
+                if (day and not 1 < day.month < 7) or (
+                        two and set(two) <= MINORS if everything else g["ch"] in ALL_BASEBALL and two and set(two) <= MLB_CITIES):
                     g["g"] = "drop"
                     continue
                 # Before online scoreboards there is nothing to match, so the title has to be clear.
                 ok = g["g"] == "fan" and says and college and (
-                    year < 2010 or re.search(r"college|ncaa|cws|regional|baseball", title, re.I))
+                    year < 2010 or (everything and day) or re.search(r"college|ncaa|cws|regional|baseball", title, re.I))
             g["g"] = "ncaa" if ok else "drop"
         if g["g"] != "drop":
             keep.append(g)
@@ -473,7 +516,7 @@ def label(games, found, streamed):
             g["date"] = f"{e['date']:%B} {e['date'].day}, {e['date'].year}"
             g["box"], g["src"] = e["box"], e["src"]
         if g["g"] in COLLEGE:
-            g["on"] += extras(g, e)
+            g["on"] += [c for c in extras(g, e) if c not in g["on"]]
     return games
 
 
@@ -481,7 +524,7 @@ def extras(g, e):
     """The decade, the era and the fun channels a college game belongs on."""
     out, year = [], g.get("y")
     if year:
-        out += [f"The {year // 10 * 10}s", next(name for first, name in ERAS if year >= first)]
+        out += [f"The {year // 10 * 10}s"] * (year >= 1980) + [next(name for first, name in ERAS if year >= first)]
     names = [t["name"] for t in e["teams"]] if e else scores.sides(g["title"]) or []
     round_, note = scores.stage(g["title"]) or (scores.stage(e["note"]) if e else None), e["note"] if e else ""
     league = not round_ and (re.search(r"tournament", note, re.I) or (
@@ -499,6 +542,8 @@ def extras(g, e):
         a, b = (scores.conference(n, year) for n in names)
         if not a or a != b:
             out.append("Midweek Games")   # a Tuesday or Wednesday against a team from another league
+    if g["g"] == "ncaa":
+        out += special.channels(g, e, names, bool(round_) or scores.tournament_time(scores.title_date(g["title"])))
     return out
 
 
@@ -600,7 +645,7 @@ def main():
         sys.exit(f"Only {len(games)} games found, so the old list was kept.")
     add_future_pros(games)
     for g in games:   # summer, small-college and high school titles often carry the date
-        day = None if g["g"] == "ncaa" or "date" in g else scores.title_date(g["title"])
+        day = None if (g["g"] == "ncaa" and g["ch"] != EVERY_LEVEL) or "date" in g else scores.title_date(g["title"])
         if day and day <= dt.date.today():
             g["date"] = f"{day:%B} {day.day}, {day.year}"
     count = {c: sum(c in g["on"] for g in games) for c in ORDER}
@@ -612,6 +657,7 @@ def main():
     print(f"TOTAL {len(games)} games, {sum(g['min'] for g in games) / 1440:.0f} days of baseball")
     for c in ORDER:
         print(f"  {c}: {count[c]}")
+    print("Great games without a full video:", "; ".join(special.missing(games)))
     print("With a real box score:", sum("box" in g for g in games))
 
 

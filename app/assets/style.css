@@ -74,6 +74,7 @@ button, a { font: inherit; color: inherit; text-decoration: none; border: 0; cur
          gap: .12rem; padding: 0 .3rem 0 .14rem; clip-path: polygon(0 0, 100% 0, calc(100% - .18rem) 100%, 0 100%); text-align: left; }
 .plate small { font-size: .24rem; color: #8b0d15; min-width: .28rem; text-align: right; }
 .row .plate { width: 2.62rem; flex: none; padding-right: .2rem; font-size: .28rem; }
+.row .tiny { font-size: .235rem; }
 .lane { position: relative; flex: 1; }
 .cell { position: absolute; top: 0; bottom: 0; overflow: hidden; background: var(--iron); border-left: .04rem solid #0f1011; padding: 0 .14rem;
         display: flex; flex-direction: column; justify-content: center; white-space: nowrap; font-size: .28rem; font-weight: 600; cursor: pointer; }

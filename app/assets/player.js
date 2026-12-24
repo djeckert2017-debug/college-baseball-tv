@@ -9,7 +9,8 @@
   var YT_START_TIMEOUT = 100000;          // YouTube may show ads first, so wait longer
   var STALL_TIMEOUT = 60000;              // or that freezes mid-game for this long
   var BAR_TIME = 9000;
-  var CH = window.CHANNELS, GAMES = window.GAMES, PEOPLE = window.PEOPLE, TEAMS = window.TEAMS;
+  var MINE = 'Your Team', CH = window.CHANNELS.slice(0, 1).concat(MINE, window.CHANNELS.slice(1));   // Your Team is this device's own channel
+  var GAMES = window.GAMES, PEOPLE = window.PEOPLE, TEAMS = window.TEAMS;
   var AWARDS = { AS: 'All-Star', WS: 'WS champ', GG: 'Gold Glove', SS: 'Silver Slugger', MVP: 'MVP', CY: 'Cy Young', ROY: 'Rookie of the Year' };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -20,7 +21,7 @@
   }
   function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
 
-  var tv = window.makeSchedule(GAMES, CH, window.BUILT);
+  var tv = window.makeSchedule(GAMES, window.CHANNELS, window.BUILT);
 
   // ---- words ----
   function clock(t) {
@@ -65,10 +66,25 @@
   }
   function star(g) { return isFav(g) ? '<em class="star">★</em>' : ''; }
 
+  // ---- your team: one school's games on their own channel, kept only on this device ----
+  var team = load('team', null), mine = [];
+  function level(g) { return g.g === 'hs' ? 'High school' : /cape|summer/.test(g.g) ? 'Summer ball' : 'College'; }
+  function teamKey(g, t) { return level(g) + ':' + plain(t[0]); }
+  function useTeam(t) {
+    team = t;
+    mine = !t ? [] : GAMES.filter(function (g) { return teams(g).some(function (x) { return teamKey(g, x) === t.key; }); });
+    if (!mine.length) team = null;
+    tv.setMine(MINE, mine);
+  }
+  function setTeam(x) { useTeam({ key: x.key, name: x.name }); save('team', team); tune(MINE); openGuide(); }
+  function label(c) { return c === MINE && team ? 'Your Team: ' + team.name : c; }
+  function gamesOn(c) { return c === MINE ? mine : GAMES.filter(function (g) { return g.on.indexOf(c) >= 0; }); }
+  useTeam(team);
+
   // ---- playing ----
   var video = $('video'), ytbox = $('ytbox'), yt = null, ytReady = false;
   var channel = load('channel', CH[0]);
-  if (CH.indexOf(channel) < 0) channel = CH[0];
+  if (CH.indexOf(channel) < 0 || channel === MINE && !team) channel = CH[0];
   var game = null, show = null, from = 0, note = '';   // show: the listing being watched live, if any
   var started = false, paused = false, failures = 0, lastPos = -1, lastMove = 0;
   var standing = false;   // true while another game fills in for one that would not play
@@ -107,7 +123,8 @@
     play(s.g, late < 120 ? 0 : late, s);
   }
   function standIn(s) {
-    var pool = GAMES.filter(function (g) { return g.on.indexOf(channel) >= 0 && !unplayable[g.id] && (!s || g !== s.g); });
+    var ok = function (g) { return !unplayable[g.id] && (!s || g !== s.g); }, pool = gamesOn(channel).filter(ok);
+    if (!pool.length) pool = GAMES.filter(ok);
     note = 'The scheduled game wouldn’t play, so here’s another one';
     play(pool[Math.floor(Math.random() * pool.length)], 0, null, true);
   }
@@ -119,12 +136,16 @@
     stopAll(); game = s.g; show = s; started = false; paused = true;
     bar(); tuneTimer = setTimeout(joinLive, 700);
   }
-  function flip(by) { tune(CH[(CH.indexOf(channel) + by + CH.length) % CH.length], true); }
+  function flip(by) {
+    var i = CH.indexOf(channel);
+    do i = (i + by + CH.length) % CH.length; while (CH[i] === MINE && !team);
+    tune(CH[i], true);
+  }
 
   function onStarted() {
     if (started) return;
     started = true; failures = 0;
-    document.title = (show || standing ? channel : name(game)) + ' - College Baseball 24/7';
+    document.title = (show || standing ? label(channel) : name(game)) + ' - College Baseball 24/7';
   }
   function failed() {
     failures++;
@@ -202,7 +223,7 @@
   function bar(stay) {
     clearTimeout(barTimer);
     var picked = game && !show && !standing;   // a game chosen from a list, not the channel's own
-    $('plate').innerHTML = picked ? 'Your pick' : '<small>' + (CH.indexOf(channel) + 2) + '</small>' + esc(channel);
+    $('plate').innerHTML = picked ? 'Your pick' : '<small>' + (CH.indexOf(channel) + 2) + '</small>' + esc(label(channel));
     var next = tv.at(channel, now()); next = next && tv.after(next);
     $('title').textContent = game ? name(game) : 'Finding a game…';
     $('sub').textContent = note || (paused && started ? 'Paused' : !game ? '' :
@@ -260,7 +281,8 @@
     var f = v.head == null ? focused() : null;
     CH.slice(v.top, v.top + rows).forEach(function (c, k) {
       var r = v.top + k;
-      h += '<div class="row"><button class="plate ' + (f && v.plate && r === v.row ? 'at' : '') + '" data-list="' + r + '"><small>' + (r + 2) + '</small>' + esc(c) + '</button><div class="lane">';
+      h += '<div class="row"><button class="plate ' + (label(c).length > 26 ? 'tiny ' : '') + (v.head == null && v.plate && r === v.row ? 'at' : '') + '" data-list="' + r + '"><small>' + (r + 2) + '</small>' + esc(label(c)) + '</button><div class="lane">';
+      if (c === MINE && !team) h += '<div class="cell' + (v.head == null && !v.plate && r === v.row ? ' at' : '') + '" data-do="pick" style="left:0;width:100%"><b>Pick your school</b><i>and this channel plays only its games</i></div>';
       tv.range(c, L, R).forEach(function (s) {
         var a = Math.max(s.start, L), b = Math.min(s.end, R), live = s.start <= t && s.end > t;
         h += '<div class="cell' + (s.start < L ? ' early' : '') + (show === s ? ' on' : '') + (f === s && !v.plate && r === v.row ? ' at' : '') + '" data-row="' + r + '" data-time="' + Math.max(s.start, t) +
@@ -272,7 +294,13 @@
     $('body').innerHTML = h;
     $('where').textContent = 'TV Guide  |  ' + new Date(L).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     tabs(v.head);
-    var s = focused(), g = s.g, two = teams(g), best = stars(g), live = s.start <= t;
+    var s = focused();
+    if (!s) {
+      $('left').innerHTML = '<div class="bug"><div><span>Your Team</span></div><p>Pick a school and this channel plays only its games, day and night. Every device keeps its own pick.</p></div>' +
+        (DESKTOP ? '<div class="does"><button data-do="pick">Pick your school</button></div>' : '<div class="keys"><b>OK</b> pick your school</div>');
+      return;
+    }
+    var g = s.g, two = teams(g), best = stars(g), live = s.start <= t;
     $('left').innerHTML = '<div class="bug">' + (two.length ? two.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><span>' + esc(x[1]) + '</span></div>'; }).join('')
         : '<div><span>' + esc(name(g)) + '</span></div>') +
       '<p>' + esc(kind(g)) + ', ' + esc(when(g)) + '<br>' + (live ? 'On now, ' : 'Coming up, ') + clock(s.start) + ' – ' + clock(s.end) + '</p></div>' +
@@ -285,7 +313,8 @@
     if (v.head != null) {
       if (key === 'left') v.head = Math.max(0, v.head - 1); else if (key === 'right') v.head = Math.min(2, v.head + 1); else if (key === 'down') v.head = null;
       else if (key === 'ok') return [openSearch, openFavorites, watch][v.head]();
-    } else if (key === 'up') { if (v.row === 0) v.head = 0; else v.row--; }
+    } else if (!s && /left|right|ok|menu|play/.test(key)) { if (key === 'left') v.plate = true; else if (key === 'right') v.plate = false; else return openPicker(); }
+    else if (key === 'up') { if (v.row === 0) v.head = 0; else v.row--; }
     else if (key === 'down') v.row = Math.min(CH.length - 1, v.row + 1);
     else if (key === 'forward' || key === 'rewind') {   // a page of channels at a time
       n = key === 'forward' ? v.rows : -v.rows;
@@ -302,7 +331,7 @@
         while (n.start > v.left + SPAN - 40 * MIN) v.left += 30 * MIN;
       }
     } else if (key === 'ok') {
-      if (v.plate) return openList(CH[v.row]);
+      if (v.plate) return openChannel(CH[v.row]);
       if (s.start > now()) return go('info', { g: s.g, s: s });
       if (show !== s) tune(CH[v.row]);
       return watch();
@@ -339,7 +368,7 @@
         (g.box ? 'Box score' : 'Search for box score') + '</a><a href="https://iplayedthatguy.com/" target="_blank" rel="noopener">I Played That Guy</a>' : '') + '</div>';
     var scroll = [].map.call(document.querySelectorAll('.tm'), function (e) { return e.scrollTop; });
     $('body').innerHTML = '<h1>' + esc(name(g)) + '</h1><div class="about">' + [view.score && g.final ? 'Final: ' + g.final : '', kind(g), when(g), long(g),
-        on ? (on.start <= now() ? 'On now: ' : clock(on.start) + ' on ') + on.ch : ''].filter(Boolean).map(esc).join('  |  ') + '</div>' +
+        on ? (on.start <= now() ? 'On now: ' : clock(on.start) + ' on ') + label(on.ch) : ''].filter(Boolean).map(esc).join('  |  ') + '</div>' +
       '<div class="two">' + (two.length ? two : [['Players', '', []]]).map(function (t) {
         var p = t[2].map(function (i) { return PEOPLE[i]; }), a = p.filter(big), b = p.filter(function (x) { return !big(x); });
         a.sort(function (x, y) { return fame(y) - fame(x); });
@@ -373,7 +402,12 @@
 
   // ---- all games on a channel, or of a team or player ----
   var SORTS = [['new', 'Newest first'], ['old', 'Oldest first'], ['team', 'Team A–Z'], ['pros', 'Most big leaguers']];
-  function openList(title, games) { go('list', { title: title, games: games || GAMES.filter(function (g) { return g.on.indexOf(title) >= 0; }), sort: 'new', age: 0, zone: 'rows', i: 0, top: 0, m: 0 }); }
+  function openList(title, games) { go('list', { title: title, games: games, sort: 'new', age: 0, zone: 'rows', i: 0, top: 0, m: 0 }); }
+  function openChannel(c) {
+    if (c !== MINE) return openList(c, gamesOn(c));
+    if (!team) return openPicker();
+    openList(label(c), mine); view.mine = true; draw();
+  }
   function openFavorites() { openList('Favorites', favGames()); view.fav = true; view.sort = 'added'; draw(); }
   function day(g) { return g.date ? Date.parse(g.date) : g.y ? Date.UTC(g.y, 0, 1) : null; }
   function ages(v) {
@@ -396,7 +430,8 @@
     return v.shown;
   }
   function listMenu(v) {
-    return (v.fav ? [['added', 'Last added first']] : []).concat(SORTS).filter(function (s) { return s[0] !== 'pros' || v.games.some(function (g) { return stars(g).length; }); }).map(function (s) { return ['sort', s[0], s[1]]; })
+    var pick = v.mine ? [['pick', 'new', 'Change team']] : v.team && !(team && team.key === v.team.key) ? [['pick', 'this', 'Make this Your Team']] : [];
+    return pick.concat((v.fav ? [['added', 'Last added first']] : []).concat(SORTS).filter(function (s) { return s[0] !== 'pros' || v.games.some(function (g) { return stars(g).length; }); }).map(function (s) { return ['sort', s[0], s[1]]; }))
       .concat([['age', 0, 'All years']], ages(v).map(function (a) { return ['age', a, a + 's']; }));
   }
   function rowsHtml(list, v, cells) {
@@ -418,7 +453,10 @@
       rowsHtml(list, v, function (x) { return '<span>' + (v.fav ? '' : star(x.g)) + esc(x.n) + '</span><span>' + esc(when(x.g)) + '</span><span>' + long(x.g) + '</span><span>' + (x.p ? x.p + (x.p === 1 ? ' big leaguer' : ' big leaguers') : '') + '</span>'; });
     document.querySelector('.about').textContent = list.length ? 'Games ' + (v.top + 1) + ' to ' + Math.min(list.length, v.top + v.fit) + ' of ' + list.length : v.fav ? 'No favorites yet. Open a game’s info and choose Add to favorites.' : 'No games';
   }
-  function choose(v, b) { v[b[0]] = b[1]; v.i = v.top = 0; }
+  function choose(v, b) {
+    if (b[0] === 'pick') return b[1] === 'new' ? openPicker() : setTeam(v.team);
+    v[b[0]] = b[1]; v.i = v.top = 0;
+  }
   function listKey(key) {
     var v = view, list = listed(v), menu = listMenu(v), cut = menu.findIndex(function (b) { return b[0] === 'age'; });
     if (v.zone === 'menu') {
@@ -444,8 +482,9 @@
     var t = {}, p = {};
     GAMES.forEach(function (g) {
       teams(g).forEach(function (x) {
-        var key = plain(x[0]);
-        (t[key] = t[key] || { name: x[0], games: [], rank: 0, info: 'Team' }).games.push(g);
+        var key = teamKey(g, x), hit = t[key] = t[key] || { key: key, name: x[0], games: [], info: level(g), rank: { College: 2, 'Summer ball': 1, 'High school': 0 }[level(g)] };
+        hit.games.push(g);
+        if (g.g === 'ncaa') hit.rank = 3;   // the big schools come first when picking a team
         x[2].forEach(function (i) { (p[i] = p[i] || { name: PEOPLE[i][0], games: [], who: PEOPLE[i], at: {} }).games.push(g); p[i].at[x[0]] = 1; });
       });
     });
@@ -460,13 +499,15 @@
     return all;
   }
   function openSearch() { go('search', { q: '', zone: 'keys', k: 0, i: 0, top: 0 }); }
+  function openPicker() { go('search', { q: '', zone: DESKTOP ? 'rows' : 'keys', k: 0, i: 0, top: 0, pick: true }); }
   function found(v) {
     if (v.qdone === v.q) return v.hits;
     index = index || makeIndex();
     var words = plain(v.q).split(' ').filter(Boolean);
     v.qdone = v.q; v.i = v.top = 0;
-    v.hits = index.filter(function (x) { return words.length ? words.every(function (w) { return x.words.indexOf(' ' + w) >= 0; }) : x.who && big(x.who); });
+    v.hits = index.filter(function (x) { return (!v.pick || !x.who) && (words.length ? words.every(function (w) { return x.words.indexOf(' ' + w) >= 0; }) : v.pick || x.who && big(x.who)); });
     v.hits.sort(function (a, b) {
+      if (v.pick) return b.rank - a.rank || b.games.length - a.games.length || a.name.localeCompare(b.name);
       return words.length ? (!!a.who - !!b.who) || (a.who ? b.rank - a.rank : b.games.length - a.games.length) || a.name.localeCompare(b.name) : b.rank - a.rank;
     });
     return v.hits;
@@ -474,19 +515,23 @@
   function drawSearch() {
     var v = view, hits = found(v);
     v.above = 1.32; $('body').className = 'find';
-    $('where').textContent = 'Search'; tabs();
+    $('where').textContent = v.pick ? 'Pick your team' : 'Search'; tabs();
     $('left').innerHTML = '<div class="board">' + LETTERS.map(function (l, i) {
       return '<button data-key="' + i + '" class="' + (l.length > 1 ? 'wide ' : '') + (v.zone === 'keys' && v.k === i ? 'at' : '') + '">' + l + '</button>'; }).join('') + '</div>';
-    $('body').innerHTML = '<div class="type">' + (v.q ? esc(v.q) : DESKTOP ? '<em>Type a team or a player</em>' : '<em>Spell a team or a player</em>') + '<i></i></div>' +
-      '<div class="about">' + (v.q ? hits.length + (hits.length === 1 ? ' match' : ' matches') : 'Most decorated big leaguers in your games') + '</div>' +
+    $('body').innerHTML = '<div class="type">' + (v.q ? esc(v.q) : '<em>' + (DESKTOP ? 'Type ' : 'Spell ') + (v.pick ? 'your school' : 'a team or a player') + '</em>') + '<i></i></div>' +
+      '<div class="about">' + (v.q ? hits.length + (hits.length === 1 ? ' match' : ' matches') : v.pick ? 'Schools with the most games' : 'Most decorated big leaguers in your games') + '</div>' +
       rowsHtml(hits, v, function (x) { return '<span>' + esc(x.name) + '</span><span>' + esc(x.info) + '</span><span>' + x.games.length + (x.games.length === 1 ? ' game' : ' games') + '</span>'; }) +
-      (hits.length ? '' : '<p class="none">No team or pro player by that name in your games.</p>');
+      (hits.length ? '' : '<p class="none">No ' + (v.pick ? 'team' : 'team or pro player') + ' by that name in your games.</p>');
   }
   function press(l) {
     var v = view;
     if (l === 'Space') v.q = v.q && v.q.slice(-1) !== ' ' ? v.q + ' ' : v.q; else if (l === 'Delete') v.q = v.q.slice(0, -1); else if (l === 'Clear') v.q = ''; else if (v.q.length < 30) v.q += v.q && v.q.slice(-1) !== ' ' ? l.toLowerCase() : l.toUpperCase();
   }
-  function openHit(x) { openList(x.name, x.games); }
+  function openHit(x) {
+    if (view.pick) return setTeam(x);
+    openList(x.name, x.games);
+    if (x.key) { view.team = x; draw(); }
+  }
   function searchKey(key) {
     var v = view, hits = found(v);
     if (v.zone === 'keys') {
@@ -545,8 +590,8 @@
     if (d.do) {
       if (d.do === 'search') openSearch(); else if (d.do === 'favs') openFavorites();
       else if (d.do === 'fav' && screen === 'watch') { if (game) { toggleFav(game); bar(); } } else if (d.do === 'back') goBack(); else if (d.do === 'home') openGuide();
-      else if (d.do === 'all') openList(CH[v.row]); else if (screen === 'info') infoDo(d.do); else if (d.do === 'full') watch(); else { if (screen === 'guide') { v.plate = false; v.head = null; } window.remote(d.do); }
-    } else if (d.list) openList(CH[d.list]);
+      else if (d.do === 'pick') openPicker(); else if (d.do === 'all') openChannel(CH[v.row]); else if (screen === 'info') infoDo(d.do); else if (d.do === 'full') watch(); else { if (screen === 'guide') { v.plate = false; v.head = null; } window.remote(d.do); }
+    } else if (d.list) openChannel(CH[d.list]);
     else if (d.row) {   // the first click picks a game, a click on the picked one opens it
       var s = tv.at(CH[d.row], +d.time), same = focused() === s && +d.row === v.row && !v.plate && v.head == null;
       v.row = +d.row; v.time = +d.time; v.plate = false; v.head = null;
@@ -564,8 +609,8 @@
 
   // ---- ticker and clock ----
   function ticker() {
-    var t = now(), next = CH.map(function (c) { return tv.after(tv.at(c, t)); }).sort(function (a, b) { return a.start - b.start; }).slice(0, 10);
-    $('tape').innerHTML = next.map(function (s) { return '<em>' + clock(s.start) + '</em>' + esc(s.ch) + ': ' + esc(name(s.g)); }).join('');
+    var t = now(), next = CH.filter(function (c) { return c !== MINE || team; }).map(function (c) { return tv.after(tv.at(c, t)); }).sort(function (a, b) { return a.start - b.start; }).slice(0, 10);
+    $('tape').innerHTML = next.map(function (s) { return '<em>' + clock(s.start) + '</em>' + esc(label(s.ch)) + ': ' + esc(name(s.g)); }).join('');
   }
   $('tape').addEventListener('animationiteration', ticker);
   setInterval(function () {
