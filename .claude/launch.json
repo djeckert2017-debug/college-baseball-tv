@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "college-baseball-tv",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8793",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:/Claude Code Projects Laptop/college-baseball-tv/app/assets"
+      ],
+      "port": 8793
+    }
+  ]
+}

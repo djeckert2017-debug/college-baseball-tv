@@ -1,0 +1,9 @@
+# Signing key and passwords must never leave this PC
+signing/
+*.keystore
+*.jks
+# Rebuilt by the tools
+build/
+tools/cache/
+__pycache__/
+.claude/settings.local.json
