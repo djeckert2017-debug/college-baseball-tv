@@ -21,7 +21,7 @@ for c in channels:
     if not any(c in g["on"] for g in games):
         bad.append("empty channel: " + c)
 for g in games:
-    if re.search(r"softball|basketball|football|volleyball|hockey|high school|soccer", g["title"], re.I):
+    if re.search(r"softball|basketball|football|volleyball|hockey|soccer" + ("" if g["g"] == "hs" else "|high school"), g["title"], re.I):
         bad.append("other sport: " + g["title"])
     # Schools play each other in football and basketball too, and their fans post those games as well.
     day = scores.title_date(g["title"])

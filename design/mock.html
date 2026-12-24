@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Guide designs</title><style>
+*{box-sizing:border-box;margin:0}html,body{width:1920px;height:1080px;overflow:hidden}
+.pip{background:#000 center/cover url(https://i.ytimg.com/vi/PB0Y18UFOPA/hqdefault.jpg)}
+.cell{position:absolute;top:0;bottom:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;flex-direction:column;justify-content:center}
+.cell b,.cell i{overflow:hidden;text-overflow:ellipsis;font-style:normal}
+.row{position:relative;display:flex}.lane{position:relative;flex:1}.now{position:absolute;top:0;bottom:0;width:3px;z-index:3}
+.cell b,.cell i{position:relative}.cell s{position:absolute;left:0;top:0;bottom:0;background:#0000002e}.C .cell s{background:#1d5a2b1f}.nowm{position:absolute;bottom:-2px;margin-left:-12px;border:12px solid transparent;border-top:16px solid #e02020;border-bottom:0;z-index:4}.B .nowm{border-top-color:#f3c21b}.C .nowm{border-top-color:#ffb52e}
+.hours{display:flex}.hours span{flex:1}
+.pl{display:grid;grid-template-columns:70px 1fr auto;gap:0 14px;align-items:baseline}
+/* ===== A: digital cable box ===== */
+.A{font:26px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;color:#fff;background:linear-gradient(#17348c,#0a1a55 45%,#050e33);padding:28px 56px}
+.A .top{display:flex;height:360px;gap:28px}.A .pip{width:600px;height:338px;border:4px solid;border-color:#9fb6f5 #20398a #20398a #9fb6f5}
+.A .info{flex:1;background:linear-gradient(#2747a8,#152c78);border:3px solid;border-color:#6f8be0 #0a1a55 #0a1a55 #6f8be0;padding:20px 28px;height:338px;position:relative}
+.A .info h1{font-size:46px;font-weight:400;line-height:1.08;color:#ffe45c;text-shadow:2px 2px 0 #000;margin:4px 0 8px}
+.A .info p{font-size:27px;line-height:1.35}.A .clock{position:absolute;right:26px;top:18px;font-size:34px}
+.A .brand{font-size:27px;color:#b9c9ff}
+.A .hours{margin-left:300px;height:44px;align-items:center;font-size:27px;background:linear-gradient(#c9d4f2,#8c9fd8);color:#0a1a55}.A .hours span{padding-left:12px;border-left:2px solid #fff}
+.A .row{height:76px}.A .chan{width:300px;background:linear-gradient(#3a4f96,#22336f);border:2px solid;border-color:#7f93d6 #101d4e #101d4e #7f93d6;display:flex;align-items:center;gap:14px;padding:0 14px;font-size:27px}
+.A .chan u{text-decoration:none;color:#ffe45c;width:40px;text-align:right}
+.A .cell{padding:0 14px;border:2px solid;background:linear-gradient(#2f55be,#1f3c96);border-color:#7f9cf0 #0c1c5c #0c1c5c #7f9cf0;font-size:27px}
+.A .cell i{font-size:21px;color:#cfdaff}.A .post{background:linear-gradient(#8d2a4a,#651a33);border-color:#d47c98 #3a0c1c #3a0c1c #d47c98}
+.A .sum{background:linear-gradient(#2c7a4c,#1b5634);border-color:#7fc99c #0d321d #0d321d #7fc99c}.A .small{background:linear-gradient(#25748a,#185363);border-color:#78c1d5 #0c313b #0c313b #78c1d5}
+.A .sel{background:linear-gradient(#fff08a,#f5bd0a)!important;color:#14214f;border-color:#fffbd6 #a97c00 #a97c00 #fffbd6!important}.A .sel i{color:#3a3a10}
+.A .now{background:#fff}.A .foot{display:flex;gap:44px;margin-top:16px;font-size:25px;align-items:center}
+.k{display:inline-block;width:26px;height:26px;margin-right:10px;vertical-align:-4px}
+.A b{font-weight:400}
+/* ===== B: sports broadcast 2003 ===== */
+.B{font:26px Bahnschrift,"Arial Narrow",sans-serif;font-stretch:condensed;color:#f1f1ee;background:repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 4px),linear-gradient(160deg,#4a4e52,#1d1f22 55%,#0f1011);padding:24px 48px 0}
+.B .hd{display:flex;height:74px;align-items:stretch;margin-bottom:16px}.B .hd>*{transform:skewX(-14deg);display:flex;align-items:center}.B .hd>*>*{transform:skewX(14deg)}
+.B .hd .t{background:linear-gradient(#e0323b,#9d0f18 52%,#7c0810);padding:0 40px;font-size:42px;font-weight:700;margin-left:12px;box-shadow:inset 0 2px #ff9a9a}
+.B .hd .m{flex:1;background:linear-gradient(#f5f6f6,#b9bdc0 50%,#92979b 51%,#c9cccf);color:#1c1e20;padding:0 36px;font-size:30px}.B .hd .c{background:#101112;padding:0 34px;font-size:36px;font-weight:700}
+.B .main{display:flex;gap:26px;height:864px}.B .side{width:540px}.B .pip{height:304px;border:3px solid #c9cccf}
+.B .bug{margin-top:14px;border:2px solid #c9cccf;background:#111}.B .bug div{display:flex;justify-content:space-between;align-items:center;font-size:46px;font-weight:700;padding:6px 20px;background:linear-gradient(#33373b,#17191b);border-bottom:2px solid #000}.B .bug div:first-child{border-left:12px solid #f08a24}.B .bug div:nth-child(2){border-left:12px solid #c9a227}
+.B .bug p{padding:10px 20px;font-size:25px;background:linear-gradient(#e6e8e9,#aeb3b7);color:#1c1e20}
+.B .stars{margin-top:14px;background:#0f1011cc;border-top:5px solid #d3222c;padding:14px 20px;font-size:26px;line-height:1.42}.B .stars h3{font-size:27px;color:#ff8a8f;font-weight:700}
+.B .g{flex:1}.B .hours{margin-left:262px;height:46px;font-size:28px;font-weight:700;align-items:center;color:#fff;background:#0e0f10}.B .hours span{padding-left:14px;border-left:3px solid #d3222c}
+.B .row{height:81px;margin-top:9px}.B .chan{width:262px;background:linear-gradient(#f3f4f4,#b3b8bb 50%,#8d9296 51%,#c4c8cb);color:#17191b;font-size:29px;font-weight:700;display:flex;align-items:center;padding:0 16px;clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%);line-height:1}
+.B .cell{padding:0 16px;background:linear-gradient(#4b5156,#2a2e31);border-left:4px solid #0f1011;font-size:28px;font-weight:600}.B .cell i{font-size:22px;color:#c3c8cb;font-weight:400}
+.B .sel{background:linear-gradient(#ec3a43,#9d0f18 52%,#83090f)!important}.B .sel i{color:#ffd9db}.B .now{background:#f3c21b;width:4px}
+.B .tick{position:absolute;left:0;right:0;bottom:0;height:62px;background:linear-gradient(#26292b,#000);border-top:3px solid #c9cccf;display:flex;align-items:center;font-size:28px;white-space:nowrap;overflow:hidden}.B .tick b{background:#d3222c;height:100%;display:flex;align-items:center;padding:0 30px 0 48px;margin-right:24px}.B .tick em{font-style:normal;color:#f3c21b;margin:0 10px 0 30px}
+/* ===== C: 2001 sports homepage ===== */
+.C{font:24px Verdana,Tahoma,sans-serif;color:#1b1b1b;background:#c7d3c4;padding:0 48px}
+.C a{color:#0a3fae;text-decoration:underline}
+.C .hd{background:linear-gradient(#3f8a4a,#1d5a2b 50%,#174a23 51%,#2b6e39);height:104px;margin:0 -48px;padding:0 48px;display:flex;align-items:center;justify-content:space-between;color:#fff}.C .hd h2{font:italic 700 50px Verdana;letter-spacing:-2px;text-shadow:3px 3px 0 #0b2c13}.C .hd h2 span{color:#ffb52e}
+.C .tabs{display:flex;gap:6px;margin:0 -48px 18px;padding:10px 48px 0;background:#174a23}.C .tabs span{background:linear-gradient(#dfe7dc,#b4c2b0);border-radius:12px 12px 0 0;padding:8px 26px 10px;font-weight:700;font-size:23px;color:#1d4a28}.C .tabs .on{background:linear-gradient(#ffc75a,#fff 80%);color:#8a3200}
+.C .main{display:flex;gap:20px}.C .side{width:480px}.C .box{background:#fff;border:2px solid #6b8570;margin-bottom:14px}.C .box h3{background:linear-gradient(#ff9d2e,#e36a00);color:#fff;font-size:23px;padding:6px 14px;text-shadow:1px 1px 0 #803b00}.C .box .in{padding:12px 14px;font-size:22px;line-height:1.45}.C .pip{height:266px}
+.C .g{flex:1;background:#fff;border:2px solid #6b8570;height:844px;overflow:hidden}.C .hours{margin-left:250px;height:48px;align-items:center;background:#1d5a2b;color:#fff;font-weight:700;font-size:23px;margin-left:0;padding-left:250px}.C .hours span{padding-left:10px;border-left:1px solid #7fae87}
+.C .row{height:79px;border-bottom:1px solid #9fb3a2}.C .chan{width:250px;background:#e3ebdf;font-weight:700;font-size:22px;padding:0 12px;display:flex;align-items:center;border-right:1px solid #9fb3a2}
+.C .cell{padding:0 12px;border-right:1px solid #9fb3a2;font-size:23px;background:#fff}.C .cell b{color:#0a3fae;text-decoration:underline;font-weight:400}.C .cell i{font-size:19px;color:#555}
+.C .row:nth-child(odd) .cell{background:#f2f6ef}.C .sel{background:#ffe9a8!important;box-shadow:inset 0 0 0 4px #ff9d2e}.C .sel b{font-weight:700}.C .now{background:#e02020}
+/* ===== details, channel list and search ===== */
+.v h1{font-size:50px;line-height:1.1}.btns{display:flex;gap:16px;margin:16px 0}.btns span{padding:11px 24px;font-size:26px}
+.two{display:flex;gap:26px}.tm{flex:1;padding:16px 24px;height:var(--h,650px);overflow:hidden}.tm h2{font-size:34px;margin-bottom:8px}.tm h4{font-size:24px;margin:12px 0 4px}.tm .pl{font-size:26px;line-height:1.5}.tm .pl em{font-style:normal;font-size:21px}.bd{font-size:18px;padding:1px 9px;margin-left:8px;white-space:nowrap;vertical-align:3px}
+.pl span{white-space:nowrap}.A .tm .pl{font-size:25px;line-height:1.55}.A .bd{font-size:16px;padding:1px 7px;margin-left:6px}.C .bd{padding:1px 6px;margin-left:5px;font-size:15px}.C .tm .pl{font-size:21px}.pl{grid-template-columns:52px 1fr auto}
+.tm p{font-size:22px;line-height:1.4}
+.ls{display:grid;grid-template-columns:1fr 250px 190px 230px;font-size:27px;align-items:center;padding:0 22px;height:64px}
+.flt{display:flex;gap:12px;margin:16px 0}.flt span{padding:9px 20px;font-size:25px}
+.A.v h1{color:#ffe45c;text-shadow:2px 2px 0 #000;font-weight:400}.A .btns span,.A .flt span{background:linear-gradient(#3f63cc,#1f3c96);border:3px solid;border-color:#9fb6f5 #0c1c5c #0c1c5c #9fb6f5}.A .btns .on,.A .flt .on{background:linear-gradient(#fff08a,#f5bd0a);color:#14214f}
+.A .tm{background:linear-gradient(#2747a8,#152c78);border:3px solid;border-color:#6f8be0 #0a1a55 #0a1a55 #6f8be0}.A .tm h2{font-weight:400}.A .tm h4{color:#ffe45c;font-weight:400}.A .pl em,.A .tm p{color:#cfdaff}.A .bd{background:#ffe45c;color:#14214f}
+.A .ls{background:linear-gradient(#2f55be,#1f3c96);border:2px solid;border-color:#7f9cf0 #0c1c5c #0c1c5c #7f9cf0}.A .ls.sel{background:linear-gradient(#fff08a,#f5bd0a)!important}
+.B.v h1{font-weight:700}.B .btns span,.B .flt span{background:linear-gradient(#f3f4f4,#b3b8bb 50%,#8d9296 51%,#c4c8cb);color:#17191b;font-weight:700}.B .btns .on,.B .flt .on{background:linear-gradient(#ec3a43,#9d0f18 52%,#83090f);color:#fff}
+.B .tm{background:#0f1011d9;border-top:8px solid #d3222c}.B .tm h4{color:#ff8a8f}.B .pl em,.B .tm p{color:#c3c8cb}.B .bd{background:#f3c21b;color:#17191b;font-weight:700}
+.B .ls{background:linear-gradient(#4b5156,#2a2e31);margin-bottom:6px}.B .ls.sel{background:linear-gradient(#ec3a43,#9d0f18 52%,#83090f)}
+.C.v h1{color:#174a23;letter-spacing:-1px;font-size:42px}.C .btns span,.C .flt span{background:linear-gradient(#fff,#cdd8ca);border:2px solid #6b8570;border-radius:8px;font-size:22px}.C .btns .on,.C .flt .on{background:linear-gradient(#ffc75a,#f08a10);font-weight:700}
+.C .tm{background:#fff;border:2px solid #6b8570}.C .tm h2{color:#174a23;font-size:30px}.C .tm h4{color:#b34700;font-size:22px}.C .tm .pl{font-size:23px}.C .pl b{color:#0a3fae;text-decoration:underline;font-weight:400}.C .pl em,.C .tm p{color:#555;font-size:19px}.C .bd{background:#1d5a2b;color:#fff;font-size:16px}
+.C .ls{background:#fff;border-bottom:1px solid #9fb3a2;font-size:23px}.C .ls.sel{background:#ffe9a8}
+.sb{display:flex;align-items:center;height:72px;padding:0 24px;font-size:36px;background:#fff;color:#111;margin:14px 0}
+</style></head><body><script src="mock.js"></script><script>
+const q=new URLSearchParams(location.search),d=q.get('d')||'A',v=q.get('v')||'guide',N=M.now,W0=N-12,SP=150;
+const T=m=>{m=(m%1440+1440)%1440;let h=Math.floor(m/60),a=h<12?'AM':'PM';return (h%12||12)+':'+String(m%60).padStart(2,'0')+' '+a};
+const cap=s=>s===s.toLowerCase()?s.replace(/\b[a-z]/g,c=>c.toUpperCase()):s;
+const pct=(N-W0)/SP*100;
+const nm=g=>g.teams.length==2?g.teams.map(cap).join(' vs. '):g.title;
+const cls=c=>/Series|Regional/.test(c)?'post':/Cape|Summer/.test(c)?'sum':/Division|NAIA|Junior/.test(c)?'small':'';
+const f=M.feat,ws=M.rows.find(r=>r.ch=='World Series'),cur=ws.row[0],nxt=ws.row[1];
+const hours=()=>'<div class="hours" style="position:relative"><div class="nowm" style="left:'+(d=='C'?'calc(250px + (100% - 250px)*'+pct/100+')':pct+'%')+'"></div>'+[0,1,2,3,4].map(i=>`<span>${T(W0+i*30)}</span>`).join('')+'</div>';
+const rows=(a,b)=>M.rows.slice(a,b).map(r=>`<div class="row"><div class="chan">${d=='A'?`<u>${r.num}</u>`:''}<span>${r.ch}</span></div><div class="lane">${r.row.filter(g=>g.s+g.m>W0&&g.s<W0+SP).map(g=>{let l=Math.max(0,(g.s-W0)/SP*100),e=Math.min(100,(g.s+g.m-W0)/SP*100);return `<div class="cell ${cls(r.ch)} ${g==cur?'sel':''}" style="left:${l}%;width:${e-l}%">${g.s<=N&&g.s+g.m>N?`<s style="width:${(N-Math.max(g.s,W0))/(Math.min(g.s+g.m,W0+SP)-Math.max(g.s,W0))*100}%"></s>`:''}<b>${g.s<W0?'◂ ':''}${nm(g)}</b><i>${g.y||''}${g.y?' · ':''}${g.s<W0?'ends '+T(g.s+g.m):T(g.s)+' – '+T(g.s+g.m)}</i></div>`}).join('')}</div></div>`).join('');
+const mt='Virginia vs. Vanderbilt',sub='2015 College World Series Finals, Game 3',when=`${T(cur.s)} – ${T(cur.s+cur.m)}`;
+const AW={AS:'All-Star',WS:'WS champ',GG:'Gold Glove'};
+const pl=(p,b=1)=>`<div class="pl"><span>${p.pos}</span><span><b>${p.n}</b>${b?(p.fr?'<span class="bd">1st round</span>':'')+p.aw.map(a=>`<span class="bd">${a[1]>1?a[1]+'x ':''}${AW[a[0]]||a[0]}</span>`).join(''):''}</span><em>${[...new Set(p.t)].filter(x=>x!='TBD').slice(0,3).join(', ')} ${p.a}–${String(p.b).slice(2)}</em></div>`;
+const head={A:t=>`<div class="brand" style="display:flex;justify-content:space-between;font-size:30px"><span>College Baseball 24/7 &nbsp;|&nbsp; ${t}</span><span>${T(N)}</span></div>`,
+B:t=>`<div class="hd"><div class="t"><span>COLLEGE BASEBALL 24/7</span></div><div class="m"><span>${t}</span></div><div class="c"><span>${T(N)}</span></div></div>`,
+C:(t,i)=>`<div class="hd"><h2>College<span>Baseball</span>24/7</h2><div>Thursday, December 24 &nbsp; <b>${T(N)}</b></div></div><div class="tabs">${['TV Guide','Channels','Search','Game Info'].map((x,k)=>`<span class="${k==i?'on':''}">${x}</span>`).join('')}</div>`};
+let h='';
+if(v=='guide'){
+ if(d=='A')h=`<div class="top"><div class="info"><div class="brand">4 &nbsp;World Series</div><div class="clock">${T(N)}</div><h1>${mt}</h1><p>${sub}</p><p>${when}</p><p style="color:#b9c9ff;margin-top:10px">21 future big leaguers, including Dansby Swanson, Walker Buehler and Bryan Reynolds</p></div><div class="pip"></div></div>${hours()}${rows(0,7)}<div class="foot"><span><i class="k" style="background:#2f55be"></i>Season</span><span><i class="k" style="background:#8d2a4a"></i>Postseason</span><span><i class="k" style="background:#2c7a4c"></i>Summer</span><span><i class="k" style="background:#25748a"></i>Small college</span><span style="margin-left:auto;color:#ffe45c">OK: watch &nbsp; Menu: game info &nbsp; Left: all games on channel</span></div>`;
+ if(d=='B')h=head.B('TV GUIDE &nbsp; Thursday, December 24')+`<div class="main"><div class="side"><div class="pip"></div><div class="bug"><div><span>VIRGINIA</span><span>ACC</span></div><div><span>VANDERBILT</span><span>SEC</span></div><p>${sub}<br>On now, ${when}</p></div><div class="stars"><h3>FUTURE BIG LEAGUERS: 21</h3>Dansby Swanson, SS<br>Walker Buehler, SP<br>Bryan Reynolds, LF<br>Pavin Smith, RF</div></div><div class="g">${hours()}${rows(0,9)}</div></div><div class="tick"><b>COMING UP</b>${M.rows.filter(r=>r.row[1]&&r.row[1].s>N).sort((a,b)=>a.row[1].s-b.row[1].s).slice(0,7).map(r=>r.row[1]?`<em>${T(r.row[1].s)}</em>${r.ch}: ${nm(r.row[1])}`:'').join('')}</div>`;
+ if(d=='C')h=head.C('',0)+`<div class="main"><div class="side"><div class="box"><h3>Now Playing: World Series</h3><div class="pip"></div><div class="in"><b>${mt}</b><br>${sub}<br>${when}</div></div><div class="box"><h3>Up Next</h3><div class="in"><b>${T(nxt.s)}</b> <a>${nm(nxt)}</a>, ${nxt.y}</div></div><div class="box"><h3>Who Made It? (21)</h3><div class="in"><a>Dansby Swanson</a>, <a>Walker Buehler</a>, <a>Bryan Reynolds</a> and 18 more</div></div></div><div class="g">${hours()}${rows(0,10)}</div></div>`;
+}
+if(v=='details')h=head[d]('Game info',3)+`<div style="margin-top:${d=='A'?14:0}px"><h1>${mt}</h1><div style="font-size:28px;margin-top:6px">${sub} &nbsp;|&nbsp; June 24, 2015 &nbsp;|&nbsp; 3 hr 16 min</div><div class="btns"><span class="on">Join in progress</span><span>Watch from the start</span><span>Show final score</span><span>Box score</span><span>I Played That Guy</span></div></div><div class="two" style="--h:${d=='A'?770:d=='B'?720:640}px">${M.pros.map(t=>`<div class="tm"><h2>${t.team} ${f.y}</h2><h4>Reached the majors (${t.mlb.length})</h4>${t.mlb.slice(0,d=='C'?10:11).map(p=>pl(p)).join('')}<h4>Played in the minors (${t.min.length})</h4><p>${t.min.map(p=>p.n).join(', ')}</p></div>`).join('')}</div>`;
+if(v=='browse'){let L=[...M.cat].sort((a,b)=>b.mlb-a.mlb).slice(0,d=='C'?9:11);h=head[d]('World Series: all 208 games',1)+`<div style="margin-top:12px"><h1>World Series</h1><div class="flt"><span>Newest</span><span>Oldest</span><span>Team A–Z</span><span class="on">Most big leaguers</span><span>1980s</span><span>1990s</span><span>2000s</span><span>2010s</span><span>2020s</span></div></div>`+L.map((g,i)=>`<div class="ls ${i==0?'sel':''}"><span>${nm(g)}</span><span>${g.date}</span><span>${Math.floor(g.m/60)} hr ${g.m%60} min</span><span>${g.mlb} big leaguers</span></div>`).join('')}
+if(v=='search'){let L=M.srch.slice(0,d=='C'?9:11);h=head[d]('Search',2)+`<div style="margin-top:12px"><h1>Find a team or player</h1><div class="sb">swanson<span style="width:3px;height:40px;background:#111;margin-left:4px"></span></div><div style="font-size:28px;margin-bottom:14px"><b>Dansby Swanson</b>, Vanderbilt SS, ${M.srch.length} games</div></div>`+L.map((g,i)=>`<div class="ls ${i==0?'sel':''}" style="grid-template-columns:1fr 250px 420px"><span>${nm(g)}</span><span>${g.date||g.y}</span><span>${g.on.slice(0,2).join(', ')}</span></div>`).join('')}
+document.documentElement.style.background={A:'#050e33',B:'#0f1011',C:'#c7d3c4'}[d];document.body.className=d+(v!='guide'?' v':'');document.body.innerHTML=h;
+</script></body></html>

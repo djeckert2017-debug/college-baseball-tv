@@ -15,6 +15,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import build_pros
 import scores
 
 OUT = Path(__file__).resolve().parent.parent / "app" / "assets" / "games.js"
@@ -43,10 +44,15 @@ PLAYLISTS = ["PL9ONwqcmdIHBkULHn7Bsud4Wz3CEp_HIi", "PLNbBj4TorBWdJR4SdBG-PQemmfW
 SEARCHES = [f"college baseball full game {y}" for y in range(2010, 2027) if y != 2020] + [
     f"{c} baseball full game replay {y}" for c in ("SEC", "ACC", "Big 12", "Big Ten") for y in (2024, 2025, 2026)] + [
     "NCAA baseball regional full game", "NCAA baseball super regional full game", "College World Series full game",
-    "SEC baseball tournament full game", "college baseball full game no-hitter", "CWS full game classic"]
+    "SEC baseball tournament full game", "college baseball full game no-hitter", "CWS full game classic"] + [
+    # The older decades and the Dead Bat years have the fewest games, so each year is searched by name.
+    f"{y} {w}" for y in range(1980, 2015) for w in ("College World Series full game", "NCAA baseball regional full game")] + [
+    f"{y} {w}" for y in range(2009, 2015) for w in ("SEC baseball full game", "ACC baseball full game", "Big 12 baseball full game",
+                                                  "super regional baseball full game", "college baseball full broadcast")]
 # These channels also stream local school games, so the title has to name the right team.
 MUST_SAY = {"xsportsnetwork": r"naia|ut southern", "SNSNSports": r"unicorns|futures", "NashuaETV": r"silver knights|fcbl"}
 NOT_WANTED = re.compile(
+    r"\dth inning ?-|\bbig 12 today\b|\bsunset league\b|\bpodcast\b|"
     r"softball|women|high school|\bhs\b|little league|babe ruth|legion|preview|interview|"
     r"\b1[0-9]u\b|highlights?|press conference|football|basketball|final four|march madness|hockey|volleyball|soccer|lacrosse|gymnastics|wrestling|golf|"
     r"audio only|360 cam|middle school|\bjv\b|juniors|part (2|two)\b|every .*pitch|hours of|wcws|bowl\b|radio|reaction|watch party|simulat|mlb the show|\baaa\b|triple a|show\b|podcast|selection|recap|ceremony|all-star|inspiration academy",
@@ -293,10 +299,28 @@ def archive_game(item):
 
 
 NAMES = {"d2": "Division II", "d3": "Division III", "naia": "NAIA", "juco": "Junior College",
-         "cape": "Cape Cod League", "summer": "Summer Ball"}
-ORDER = ["Totally Random", "Instant Classics", "World Series", "Super Regionals", "Regionals", "Shootouts",
-         "Pitchers' Duels", "Power 5", "Mid Majors", "SEC", "ACC", "Big 12", "Big Ten", "Pac-12",
-         "Division II", "Division III", "NAIA", "Junior College", "Cape Cod League", "Summer Ball"]
+         "cape": "Cape Cod League", "summer": "Summer Ball", "hs": "High School"}
+ORDER = ["Totally Random", "Instant Classics", "World Series", "Super Regionals", "Regionals", "Conference Tournaments",
+         "Rivalry Games", "Extra Innings", "Shootouts", "Pitchers' Duels", "Future Big Leaguers", "Future All-Stars",
+         "Midweek Games", "Quick Games", "The 1980s", "The 1990s", "The 2000s", "The 2010s", "The 2020s",
+         "Gorilla Ball", "BESR Era", "Dead Bat Era", "Live Ball Era", "Power 5", "Mid Majors",
+         "SEC", "ACC", "Big 12", "Big Ten", "Pac-12", "Division II", "Division III", "NAIA", "Junior College",
+         "High School", "Cape Cod League", "Summer Ball"]
+COLLEGE = ("ncaa", "d2", "d3", "naia", "juco")
+# First season of each era. BESR bat limits were required from 2000, BBCOR bats from January 2011 (less pop), and
+# Division I went to the flat-seamed ball in 2015, which brought the home runs back.
+ERAS = [(2015, "Live Ball Era"), (2011, "Dead Bat Era"), (2000, "BESR Era"), (0, "Gorilla Ball")]
+RIVALS = {frozenset(scores.norm(t) for t in pair.split("/")) for pair in (
+    "Texas/Texas A&M,Texas/Oklahoma,Texas/Texas Tech,Texas/TCU,Texas/Rice,Texas A&M/LSU,Oklahoma/Oklahoma State,Clemson/South Carolina,"
+    "Florida/Florida State,Florida/Miami,Florida State/Miami,Florida/Georgia,Georgia/Georgia Tech,Georgia/Auburn,Alabama/Auburn,"
+    "Alabama/LSU,Alabama/Tennessee,LSU/Ole Miss,LSU/Mississippi State,LSU/Tulane,LSU/Arkansas,LSU/Louisiana,Ole Miss/Mississippi State,"
+    "Ole Miss/Southern Miss,Mississippi State/Southern Miss,Ole Miss/Arkansas,Tennessee/Vanderbilt,Kentucky/Louisville,"
+    "Missouri/Arkansas,Missouri/Kansas,Kansas/Kansas State,North Carolina/NC State,North Carolina/Duke,Duke/NC State,"
+    "Wake Forest/NC State,Virginia/Virginia Tech,Virginia/Maryland,Oregon/Oregon State,Washington/Washington State,"
+    "UCLA/Southern California,UCLA/USC,Stanford/California,Arizona/Arizona State,Cal State Fullerton/Long Beach State,Rice/Houston,"
+    "Michigan/Ohio State,Michigan/Michigan State,Indiana/Purdue,Iowa/Iowa State,Iowa/Nebraska,Nebraska/Creighton,Illinois/Northwestern,"
+    "Coastal Carolina/South Carolina,Louisiana/Louisiana Tech,Wichita State/Oklahoma State,West Virginia/Pittsburgh,"
+    "BYU/Utah,East Carolina/NC State,East Carolina/North Carolina").split(",")}
 
 
 D2 = re.compile(r"\bD ?II\b|division ii\b|gulf south|\bsac baseball|peach belt|lone star conf|sunshine state|"
@@ -312,6 +336,9 @@ MLB_CITIES = {"san diego", "cincinnati", "houston", "pittsburgh", "arizona", "mi
 
 
 def sort_into_channels(games):
+    ids = {g["id"] for g in games if g["g"] != "hs"}
+    school = [g for g in games if g["g"] == "hs" and g["id"] not in ids and high_school.wanted(g["title"], True)]
+    games = [g for g in games if g["g"] != "hs"]
     today = dt.date.today()
     for g in games:
         if g["g"] in ("ncaa", "flo", "fan"):
@@ -370,7 +397,12 @@ def sort_into_channels(games):
             keep.append(g)
     keep = playable(keep, "--sort-only" not in sys.argv)
     streamed = broadcast_dates(keep)
-    return label(no_repeats(keep, found, streamed), found, streamed)
+    school = high_school.no_repeats(playable(school, "--sort-only" not in sys.argv))
+    for g in school:   # kept out of Totally Random, which is for college ball
+        g["on"] = ["High School"]
+        if scores.title_year(g["title"]):
+            g["y"] = scores.title_year(g["title"])
+    return label(no_repeats(keep, found, streamed), found, streamed) + school
 
 
 def no_repeats(games, found, streamed):
@@ -440,7 +472,45 @@ def label(games, found, streamed):
             g["final"] = f"{a['name']} {a['runs']}, {b['name']} {b['runs']}" + (f" ({e['inn']} innings)" if e["inn"] > 9 else "")
             g["date"] = f"{e['date']:%B} {e['date'].day}, {e['date'].year}"
             g["box"], g["src"] = e["box"], e["src"]
+        if g["g"] in COLLEGE:
+            g["on"] += extras(g, e)
     return games
+
+
+def extras(g, e):
+    """The decade, the era and the fun channels a college game belongs on."""
+    out, year = [], g.get("y")
+    if year:
+        out += [f"The {year // 10 * 10}s", next(name for first, name in ERAS if year >= first)]
+    names = [t["name"] for t in e["teams"]] if e else scores.sides(g["title"]) or []
+    round_, note = scores.stage(g["title"]) or (scores.stage(e["note"]) if e else None), e["note"] if e else ""
+    league = not round_ and (re.search(r"tournament", note, re.I) or (
+        re.search(r"tournament|conference championship", g["title"], re.I) and
+        not re.search(r"ncaa|naia|national|opening round|invitational", g["title"], re.I)))
+    if league and "invitational" not in note.lower():
+        out.append("Conference Tournaments")
+    if frozenset(map(scores.norm, names)) in RIVALS:
+        out.append("Rivalry Games")
+    if e and e["inn"] > 9:
+        out.append("Extra Innings")
+    if g["g"] == "ncaa" and g["min"] <= 150:
+        out.append("Quick Games")
+    if e and g["g"] == "ncaa" and not round_ and not league and e["date"].weekday() in (1, 2) and e["date"].month < 6:
+        a, b = (scores.conference(n, year) for n in names)
+        if not a or a != b:
+            out.append("Midweek Games")   # a Tuesday or Wednesday against a team from another league
+    return out
+
+
+def add_future_pros(games):
+    people, info = build_pros.build(games)
+    for g in games:
+        if g["g"] == "ncaa" and g["id"] in info:
+            big = [people[i] for team in info[g["id"]] for i in team[2] if len(people[i]) > 5]
+            if len(big) >= 10:
+                g["on"].append("Future Big Leaguers")
+            if any(a[0] in ("AS", "MVP", "CY") for p in big for a in p[5]):
+                g["on"].append("Future All-Stars")
 
 
 def broadcast_dates(games):
@@ -508,10 +578,12 @@ def collect():
         videos = {}
         for found in [*wide, *reversed([*lists])]:   # the most trusted source of a video wins
             videos.update((v["id"], v) for v in found)
-    return list(videos.values()) + archive
+    return list(videos.values()) + archive + high_school.collect()
 
 
 def main():
+    global high_school
+    import high_school   # here, because it uses this file too
     raw = scores.CACHE / "found.json"
     if "--sort-only" in sys.argv:   # quick rerun after changing the channel rules
         found = json.loads(raw.read_text(encoding="utf-8"))
@@ -526,11 +598,17 @@ def main():
     games = sort_into_channels(found)
     if len(games) < 300:
         sys.exit(f"Only {len(games)} games found, so the old list was kept.")
+    add_future_pros(games)
+    for g in games:   # summer, small-college and high school titles often carry the date
+        day = None if g["g"] == "ncaa" or "date" in g else scores.title_date(g["title"])
+        if day and day <= dt.date.today():
+            g["date"] = f"{day:%B} {day.day}, {day.year}"
     count = {c: sum(c in g["on"] for g in games) for c in ORDER}
     channels = [c for c in ORDER if count[c]]
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("window.CHANNELS = " + json.dumps(channels) + ";\nwindow.GAMES = [\n" +
+    OUT.write_text(f"window.BUILT = \"{dt.date.today()}\";\nwindow.CHANNELS = " + json.dumps(channels) + ";\nwindow.GAMES = [\n" +
                    ",\n".join(json.dumps(g, ensure_ascii=False) for g in games) + "\n];\n", encoding="utf-8")
+    build_pros.write(games)
     print(f"TOTAL {len(games)} games, {sum(g['min'] for g in games) / 1440:.0f} days of baseball")
     for c in ORDER:
         print(f"  {c}: {count[c]}")

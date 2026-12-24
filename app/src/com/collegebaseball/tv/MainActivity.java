@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
 
     /** Serves the files packed inside the app as if they were a small web site. */
     private WebResourceResponse asset(String path) {
-        String type = path.endsWith(".js") ? "text/javascript" : "text/html";
+        String type = path.endsWith(".js") ? "text/javascript" : path.endsWith(".css") ? "text/css" : "text/html";
         try {
             return new WebResourceResponse(type, "utf-8", getAssets().open(path.substring(1)));
         } catch (IOException e) {
@@ -66,11 +66,18 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_MEDIA_NEXT: return "right";
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS: return "left";
-            case KeyEvent.KEYCODE_DPAD_UP: return "up";
-            case KeyEvent.KEYCODE_DPAD_DOWN: return "down";
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_CHANNEL_UP: return "up";
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_CHANNEL_DOWN: return "down";
             case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: return "ok";
+            case KeyEvent.KEYCODE_ENTER: return "ok";
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: return "play";
+            case KeyEvent.KEYCODE_GUIDE: return "guide";
+            case KeyEvent.KEYCODE_INFO:
+            case KeyEvent.KEYCODE_MENU: return "menu";
             case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: return "forward";
             case KeyEvent.KEYCODE_MEDIA_REWIND: return "rewind";
             default: return null;
@@ -81,7 +88,7 @@ public class MainActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent e) {
         String name = buttonName(e.getKeyCode());
         if (e.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-            // Back closes the channel menu if it is open; otherwise it leaves the app.
+            // Back goes back one screen; from a full-screen game it leaves the app.
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 web.evaluateJavascript("!!(window.remote && remote('back'))", handled -> {
                     if (!"true".equals(handled)) finish();
@@ -90,8 +97,9 @@ public class MainActivity extends Activity {
             return true;
         }
         if (name == null) return super.dispatchKeyEvent(e);   // Home and volume work as usual
-        boolean seek = name.equals("forward") || name.equals("rewind");
-        if (e.getAction() == KeyEvent.ACTION_DOWN && (seek || e.getRepeatCount() == 0)) {
+        // Holding a button repeats it, except the ones that open or pause something.
+        boolean once = name.equals("ok") || name.equals("play") || name.equals("menu") || name.equals("guide");
+        if (e.getAction() == KeyEvent.ACTION_DOWN && (!once || e.getRepeatCount() == 0)) {
             web.evaluateJavascript("window.remote && remote('" + name + "')", null);
         }
         return true;

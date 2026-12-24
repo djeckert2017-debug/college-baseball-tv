@@ -4,69 +4,22 @@
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>College Baseball 24/7</title>
-<style>
-  * { box-sizing: border-box; margin: 0; }
-  :root { --field: #10231a; --field2: #18352a; --clay: #d9a441; --chalk: #f4f1e8; --soft: #b9c7bd; }
-  html, body { height: 100%; background: #000; color: var(--chalk); overflow: hidden;
-               font-family: Roboto, "Segoe UI", Arial, sans-serif; }
-  body { display: flex; }
-  [hidden] { display: none !important; }
-  /* The menu and info bar sit beside and under the video, never on top of it. */
-  #menu { width: 26vw; background: var(--field); border-right: 4px solid var(--clay); display: flex;
-          flex-direction: column; }
-  #menu h1 { font-size: 3vh; padding: 2.4vh 1.6vw 1.4vh; }
-  #list { overflow-y: auto; flex: 1; padding: 0 .8vw 2vh; scrollbar-width: thin; }
-  #list button { display: flex; justify-content: space-between; gap: 1vw; width: 100%; border: 0; background: none;
-                 color: var(--chalk); font: inherit; font-size: 2.5vh; text-align: left; padding: 1vh 1vw;
-                 border-radius: 6px; cursor: pointer; }
-  #list button span { color: var(--soft); font-variant-numeric: tabular-nums; }
-  #list button.on { color: var(--clay); font-weight: 700; }
-  #list button.at, #list button:hover { background: var(--field2); box-shadow: inset 4px 0 0 var(--clay); }
-  #right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  #stage { flex: 1; min-height: 0; position: relative; background: #000; }
-  #stage video, #ytbox, #ytbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  #bar { background: var(--field); border-top: 4px solid var(--clay); padding: 2vh 2.5vw; display: flex;
-         align-items: center; gap: 2.5vw; }
-  #bar .main { flex: 1; min-width: 0; }
-  #title { font-size: 3.4vh; font-weight: 700; line-height: 1.25; }
-  #sub { font-size: 2.4vh; color: var(--soft); margin-top: .5vh; }
-  #keys { font-size: 2.1vh; color: var(--soft); line-height: 1.55; white-space: nowrap; }
-  #keys b { color: var(--clay); }
-  #buttons { display: none; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-  #buttons button, #buttons a { font: inherit; font-size: 14px; color: var(--chalk); background: var(--field2);
-         border: 1px solid #35594a; border-radius: 6px; padding: 9px 13px; cursor: pointer; text-decoration: none; }
-  #buttons button:hover, #buttons a:hover { border-color: var(--clay); }
-  #buttons #next { background: var(--clay); color: #1c1503; border-color: var(--clay); font-weight: 700; }
-  :focus-visible { outline: 2px solid var(--chalk); outline-offset: 1px; }
-  .desktop #keys { display: none; }
-  .desktop #buttons { display: flex; }
-  .desktop #menu { width: 250px; border-right-width: 3px; }
-  .desktop #menu h1 { font-size: 18px; padding: 16px 16px 10px; }
-  .desktop #list { padding: 0 8px 12px; }
-  .desktop #list button { font-size: 14px; padding: 7px 10px; }
-  .desktop #bar { padding: 12px 18px; border-top-width: 3px; }
-  .desktop #title { font-size: 18px; }
-  .desktop #sub { font-size: 14px; margin-top: 3px; }
-  @media (max-width: 760px) { .desktop #menu { width: 180px; } .desktop #bar { flex-wrap: wrap; } }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-<nav id="menu" hidden><h1>Channels</h1><div id="list"></div></nav>
-<main id="right">
-  <div id="stage"><video id="video" hidden playsinline></video><div id="ytbox" hidden><div id="yt"></div></div></div>
-  <div id="bar">
-    <div class="main"><div id="title">Finding a game…</div><div id="sub"></div></div>
-    <div id="keys"><b>▶</b> next game &nbsp; <b>◀</b> last game &nbsp; <b>OK</b> pause<br>
-      <b>▼</b> channels &nbsp; <b>▲</b> matchup, then score &nbsp; <b>⏪ ⏩</b> skip</div>
-    <div id="buttons">
-      <button data-key="left">Last game</button><button data-key="rewind">Back 30s</button>
-      <button data-key="ok" id="pause">Pause</button><button data-key="forward">Ahead 60s</button>
-      <button data-key="up" id="reveal">Show matchup</button><a id="box" target="_blank" rel="noopener">Box score</a>
-      <button data-key="right" id="next">Next game</button>
-    </div>
-  </div>
+<body class="guide">
+<!-- The picture. It only changes size and place; nothing is ever drawn on top of it. -->
+<div id="stage"><video id="video" hidden playsinline></video><div id="ytbox" hidden><div id="yt"></div></div></div>
+<main id="ui">
+  <header id="head"><div class="brand"><span>COLLEGE BASEBALL 24/7</span></div>
+    <div class="steel"><span id="where"></span><span id="tabs"></span></div><div class="clock"><span id="clock"></span></div></header>
+  <div id="main"><section id="side"><div id="hole"></div><div id="left"></div></section><section id="body"></section></div>
+  <footer id="ticker"><b>COMING UP</b><div id="belt"><div id="tape"></div></div></footer>
 </main>
+<div id="bar" hidden><div class="plate" id="plate"></div>
+  <div class="mid"><div id="title"></div><div id="sub"></div></div><div id="more"></div></div>
 <script src="games.js"></script>
+<script src="pros.js"></script>
+<script src="schedule.js"></script>
 <script src="player.js"></script>
 </body>
 </html>
